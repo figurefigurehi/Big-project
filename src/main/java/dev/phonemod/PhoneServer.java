@@ -37,6 +37,7 @@ public class PhoneServer implements ModInitializer {
         boolean caller, accepted;
         long second;
         int count;
+        int idle;
     }
 
     private Map<String, Account> accounts = new HashMap<>();
@@ -156,7 +157,6 @@ public class PhoneServer implements ModInitializer {
     }
 
     private void login(ServerPlayer player, Session s, String name) {
-        if (s.key != null) return;
         if (!name.matches("[A-Za-z0-9_]{3,16}")) {
             error(player, "Username invalid");
             return;
@@ -185,6 +185,20 @@ public class PhoneServer implements ModInitializer {
         if (waiting != null) waiting.forEach(o -> send(key, o));
     }
 
+    private void refresh(ServerPlayer player, Session s, boolean inCall) {
+        online.put(s.key, player);
+        // two idle heartbeats in a row while we think there is a call: the call is stale
+        s.idle = inCall || s.peer == null ? 0 : s.idle + 1;
+        if (s.idle >= 2) {
+            hangUp(s);
+            s.idle = 0;
+        }
+        JsonObject ok = packet("ok");
+        ok.addProperty("name", accounts.get(s.key).name);
+        send(s.key, ok);
+        state(s.key);
+    }
+
     private void handle(ServerPlayer player, JsonObject m) {
         Session s = sessions.computeIfAbsent(player.getUUID(), id -> new Session());
         long second = System.currentTimeMillis() / 1000;
@@ -195,7 +209,11 @@ public class PhoneServer implements ModInitializer {
         if (++s.count > 20) return;
         String type = str(m, "type");
         if (type.equals("login")) {
-            login(player, s, str(m, "name"));
+            if (s.key == null) {
+                login(player, s, str(m, "name"));
+            } else {
+                refresh(player, s, m.has("incall") && m.get("incall").getAsBoolean());
+            }
             return;
         }
         if (s.key == null) return;
