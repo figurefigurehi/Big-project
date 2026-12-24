@@ -4,8 +4,6 @@ import com.google.gson.JsonObject;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /** In-game video call: your game view, never a real camera. */
@@ -71,7 +69,7 @@ public class Call {
         if (action.equals("invite") && state == State.NONE) {
             peer = from;
             state = State.INCOMING;
-            PhoneMod.notify(from + " is calling you. Press P.");
+            PhoneMod.notify(from + " is calling you. Hold your phone.");
         } else if (from.equalsIgnoreCase(peer)) {
             if (action.equals("accept") && state == State.OUTGOING) {
                 begin();
@@ -94,10 +92,14 @@ public class Call {
         snapWait = 10;
     }
 
-    /** Runs while the HUD is built: the framebuffer holds the world only, so chat and HUD are not captured. */
-    public static void hud(GuiGraphics g) {
+    public static boolean selfie() {
+        return previousCamera != null;
+    }
+
+    /** Runs every frame once the world is drawn, before the hand and HUD. */
+    public static void capture() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen == null && snapTarget != null && --snapWait <= 0) {
+        if (snapTarget != null && --snapWait <= 0) {
             String to = snapTarget;
             snapTarget = null;
             Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
@@ -108,24 +110,16 @@ public class Call {
         }
         if (state != State.ACTIVE) return;
         long now = System.currentTimeMillis();
-        if (mc.screen == null && now - lastFrame >= 333) {
-            lastFrame = now;
-            String to = peer;
-            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
-                String data = Media.encode(image, 240);
-                image.close();
-                if (data == null) return;
-                JsonObject o = Net.packet("frame", to);
-                o.addProperty("data", data);
-                Net.send(o);
-            });
-        }
-        int x = g.guiWidth() - 136;
-        g.fill(x - 2, 6, x + 130, 94, 0xDD101014);
-        g.drawString(mc.font, peer, x, 9, 0xFFFFFFFF);
-        if (video != null) {
-            g.blit(RenderPipelines.GUI_TEXTURED, video.id(), x, 20, 0f, 0f, 128, 72,
-                    video.width(), video.height(), video.width(), video.height());
-        }
+        if (now - lastFrame < 333) return;
+        lastFrame = now;
+        String to = peer;
+        Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+            String data = Media.encode(image, 240);
+            image.close();
+            if (data == null) return;
+            JsonObject o = Net.packet("frame", to);
+            o.addProperty("data", data);
+            Net.send(o);
+        });
     }
 }
