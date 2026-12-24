@@ -78,7 +78,6 @@ public class Net {
         o.addProperty("data", data);
         send(o);
         add(to, new Msg(true, kind, data));
-        PhoneMod.refresh();
     }
 
     private static String str(JsonObject o, String key) {
@@ -110,7 +109,7 @@ public class Net {
                 int before = REQUESTS.size();
                 REQUESTS.clear();
                 for (JsonElement e : o.getAsJsonArray("requests")) REQUESTS.add(e.getAsString());
-                if (REQUESTS.size() > before) PhoneMod.notify("New friend request. Press P.");
+                if (REQUESTS.size() > before) PhoneMod.notify("New friend request. Hold your phone.");
             }
             case "msg" -> {
                 add(from, new Msg(false, str(o, "kind"), str(o, "data")));
@@ -119,12 +118,9 @@ public class Net {
             case "call" -> Call.onSignal(from, str(o, "action"));
             case "frame" -> {
                 Call.onFrame(from, str(o, "data"));
-                return;
             }
             default -> {
-                return;
             }
         }
-        PhoneMod.refresh();
     }
 }
