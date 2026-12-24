@@ -30,13 +30,15 @@ public class Net {
     }
 
     public static void ensureConnected() {
-        if (loggedIn || Config.INSTANCE.username.isEmpty()) return;
+        // also a heartbeat: repeating it lets both sides repair stale online or call status
+        if (Config.INSTANCE.username.isEmpty()) return;
         if (!ClientPlayNetworking.canSend(PhonePayload.TYPE)) {
             status = "No Phone Mod on this server";
             return;
         }
         JsonObject o = packet("login", null);
         o.addProperty("name", Config.INSTANCE.username);
+        o.addProperty("incall", Call.state != Call.State.NONE);
         send(o);
     }
 
