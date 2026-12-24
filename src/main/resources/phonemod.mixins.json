@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.phonemod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ItemModelResolverMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
