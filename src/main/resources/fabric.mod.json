@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "phonemod",
+  "version": "${version}",
+  "name": "Phone Mod",
+  "description": "A phone with friends, texts, pictures and in-game video calls.",
+  "environment": "*",
+  "entrypoints": { "main": ["dev.phonemod.PhoneServer"], "client": ["dev.phonemod.PhoneMod"] },
+  "mixins": ["phonemod.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.1", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}
