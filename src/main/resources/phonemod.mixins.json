@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.phonemod.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ItemModelResolverMixin"],
+  "client": ["ItemModelResolverMixin", "ItemInHandRendererMixin", "GameRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }
